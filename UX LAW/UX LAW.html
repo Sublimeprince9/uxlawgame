@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Ultimate Laws of UX Lab</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .hidden { display: none; }
+        .law-card { transition: all 0.3s ease; }
+        .law-card:hover { transform: translateY(-5px); box-shadow: 0 10px 20px rgba(0,0,0,0.1); }
+        .choice-btn { transition: all 0.2s; }
+        #game-canvas { position: relative; min-height: 400px; border: 2px dashed #cbd5e1; border-radius: 1rem; overflow: hidden; background: white; }
+    </style>
+</head>
+<body class="bg-slate-100 font-sans min-h-screen">
+
+    <div id="screen-login" class="flex items-center justify-center h-screen">
+        <div class="bg-white p-10 rounded-2xl shadow-2xl text-center max-w-sm w-full">
+            <div class="text-5xl mb-4">🧠</div>
+            <h1 class="text-3xl font-black text-slate-800 mb-2">UX LAB</h1>
+            <p class="text-slate-500 mb-8 text-sm">A hands-on journey through the Laws of UX</p>
+            <input type="text" id="username" placeholder="Enter your name..." class="w-full border-2 border-slate-200 p-4 rounded-xl mb-4 focus:border-indigo-500 outline-none text-center font-bold">
+            <button onclick="login()" class="w-full bg-indigo-600 text-white font-bold py-4 rounded-xl hover:bg-indigo-700 transition">Begin Experiment</button>
+        </div>
+    </div>
+
+    <div id="screen-dashboard" class="hidden p-8 max-w-6xl mx-auto">
+        <div class="flex justify-between items-end mb-10">
+            <div>
+                <h2 class="text-4xl font-black text-slate-800">Hello, <span id="user-display" class="text-indigo-600">Designer</span>!</h2>
+                <p class="text-slate-500">Pick a law to start the interactive challenge.</p>
+            </div>
+            <button onclick="logout()" class="text-xs text-slate-400 hover:text-red-500 uppercase tracking-widest font-bold">Reset Profile</button>
+        </div>
+
+        <div id="law-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            </div>
+    </div>
+
+    <div id="screen-game" class="hidden p-8 max-w-4xl mx-auto">
+        <button onclick="showDashboard()" class="mb-6 text-indigo-600 font-bold flex items-center gap-2 hover:translate-x-1 transition">
+            ← Back to Lab
+        </button>
+        
+        <div class="bg-white rounded-3xl p-8 shadow-xl border border-white">
+            <div class="mb-6">
+                <h1 id="game-title" class="text-3xl font-black text-slate-800">Law Title</h1>
+                <p id="game-desc" class="text-slate-600 mt-2 italic">Instruction goes here...</p>
+            </div>
+
+            <div id="game-canvas">
+                </div>
+
+            <div id="game-feedback" class="mt-6 p-4 rounded-xl bg-indigo-50 text-indigo-800 font-medium text-center hidden">
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DATA: Every Law + its unique game logic
+        const LAWS = [
+            {
+                id: 'hicks',
+                name: "Hick's Law",
+                desc: "Time to decide increases with the number of choices.",
+                task: "Find the 'YES' button as fast as you can!",
+                run: (canvas) => {
+                    canvas.innerHTML = '<div class="grid grid-cols-5 gap-2 p-4" id="btn-grid"></div>';
+                    const grid = document.getElementById('btn-grid');
+                    for(let i=0; i<24; i++) grid.innerHTML += `<button class="choice-btn bg-slate-200 p-4 rounded hover:bg-slate-300" onclick="wrongChoice()">NO</button>`;
+                    grid.innerHTML += `<button class="choice-btn bg-indigo-600 text-white p-4 rounded font-bold" onclick="completeGame('Hick\'s Law: Too many choices slowed you down!')">YES</button>`;
+                    // Shuffle
+                    for (let i = grid.children.length; i >= 0; i--) grid.appendChild(grid.children[Math.random() * i | 0]);
+                }
+            },
+            {
+                id: 'fitts',
+                name: "Fitts's Law",
+                desc: "Targets should be large and close to users.",
+                task: "Try to click the 'Tiny Target' vs the 'Giant Target'.",
+                run: (canvas) => {
+                    canvas.innerHTML = `
+                        <div class="flex flex-col items-center justify-around h-full py-10">
+                            <button class="w-2 h-2 bg-red-500 rounded-full mb-20" onclick="alert('Hard to hit, right?')"></button>
+                            <button class="w-40 h-40 bg-green-500 rounded-2xl font-bold text-white shadow-lg" onclick="completeGame('Fitts\'s Law: Larger targets are easier to acquire!')">GIANT TARGET</button>
+                        </div>`;
+                }
+            },
+            {
+                id: 'millers',
+                name: "Miller's Law",
+                desc: "The average person keeps only 7 items in memory.",
+                task: "Memorize these 12 items. We will hide them in 5 seconds!",
+                run: (canvas) => {
+                    const items = ['🍎','🚗','🚀','🎸','🍦','🐶','🍕','⌚️','💡','🔑','💎','⚽️'];
+                    canvas.innerHTML = `<div class="text-5xl grid grid-cols-4 gap-10 p-10 text-center" id="mem-grid">${items.join(' ')}</div>`;
+                    setTimeout(() => {
+                        document.getElementById('mem-grid').innerHTML = '<div class="col-span-4 text-xl py-10">How many do you remember? (Most people fail after 7!)</div>';
+                        setTimeout(() => completeGame("Miller's Law: Chunking helps us remember more!"), 3000);
+                    }, 5000);
+                }
+            },
+            {
+                id: 'jakob',
+                name: "Jakob's Law",
+                desc: "Users prefer your site to work like other sites.",
+                task: "Where is the 'Search' icon usually located?",
+                run: (canvas) => {
+                    canvas.innerHTML = `
+                        <div class="w-full bg-slate-800 h-12 flex items-center px-4 justify-between">
+                            <div class="flex gap-4"><div class="w-4 h-4 rounded-full bg-white/20"></div><div class="w-4 h-4 rounded-full bg-white/20"></div></div>
+                            <div class="flex gap-4">
+                                <button onclick="completeGame('Jakobs Law: We expect standard patterns!')" class="text-white">🔍</button>
+                                <div class="w-4 h-4 rounded-full bg-white/20"></div>
+                            </div>
+                        </div>
+                        <p class="p-10 text-center">We naturally look at the top right for search/profile. That is a mental model.</p>`;
+                }
+            },
+            {
+                id: 'aesthetic',
+                name: "Aesthetic-Usability Effect",
+                desc: "People think pretty things work better.",
+                task: "Which calculator do you 'trust' more?",
+                run: (canvas) => {
+                    canvas.innerHTML = `
+                        <div class="flex justify-around items-center h-full">
+                            <div class="p-4 border bg-gray-300 font-mono" onclick="wrongChoice()">Calc v1.0 (Ugly)</div>
+                            <div class="p-8 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-3xl text-white shadow-xl" onclick="completeGame('Even if the math is the same, we prefer the pretty one!')">SleekCalc Pro</div>
+                        </div>`;
+                }
+            },
+            {
+                id: 'vonrestorff',
+                name: "Von Restorff Effect",
+                desc: "The odd one out is always remembered.",
+                task: "Find the element that is most 'Memorable'.",
+                run: (canvas) => {
+                    canvas.innerHTML = '<div class="flex flex-wrap gap-4 p-10 justify-center" id="iso-grid"></div>';
+                    const grid = document.getElementById('iso-grid');
+                    for(let i=0; i<20; i++) grid.innerHTML += `<div class="w-12 h-12 bg-slate-200 rounded"></div>`;
+                    grid.innerHTML += `<div class="w-12 h-12 bg-yellow-400 rounded-full animate-bounce shadow-lg" onclick="completeGame('The Isolation Effect: Contrast creates focus.')"></div>`;
+                }
+            }
+            // You can add all 21 here...
+        ];
+
+        // NAVIGATION & LOGIC
+        function login() {
+            const name = document.getElementById('username').value;
+            if(name) {
+                localStorage.setItem('ux_user', name);
+                showDashboard();
+            }
+        }
+
+        function showDashboard() {
+            document.getElementById('screen-login').classList.add('hidden');
+            document.getElementById('screen-game').classList.add('hidden');
+            document.getElementById('screen-dashboard').classList.remove('hidden');
+            
+            const user = localStorage.getItem('ux_user');
+            document.getElementById('user-display').innerText = user;
+
+            // Build Grid
+            const grid = document.getElementById('law-grid');
+            grid.innerHTML = '';
+            LAWS.forEach(law => {
+                grid.innerHTML += `
+                    <div onclick="playGame('${law.id}')" class="law-card bg-white p-6 rounded-2xl border-b-4 border-indigo-500 cursor-pointer">
+                        <h3 class="font-black text-xl text-slate-800">${law.name}</h3>
+                        <p class="text-sm text-slate-500 mt-2">${law.desc}</p>
+                        <div class="mt-4 text-indigo-600 font-bold text-xs uppercase tracking-widest">Test Skill →</div>
+                    </div>
+                `;
+            });
+        }
+
+        function playGame(id) {
+            const law = LAWS.find(l => l.id === id);
+            document.getElementById('screen-dashboard').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            document.getElementById('game-title').innerText = law.name;
+            document.getElementById('game-desc').innerText = law.task;
+            document.getElementById('game-feedback').classList.add('hidden');
+            
+            const canvas = document.getElementById('game-canvas');
+            canvas.innerHTML = '';
+            law.run(canvas);
+        }
+
+        function completeGame(msg) {
+            const feedback = document.getElementById('game-feedback');
+            feedback.innerText = "✅ Success! " + msg;
+            feedback.classList.remove('hidden');
+        }
+
+        function wrongChoice() {
+            alert("This choice represents poor UX! Try again.");
+        }
+
+        function logout() {
+            localStorage.clear();
+            location.reload();
+        }
+
+        // Auto-login if data exists
+        if(localStorage.getItem('ux_user')) showDashboard();
+
+    </script>
+</body>
+</html>
